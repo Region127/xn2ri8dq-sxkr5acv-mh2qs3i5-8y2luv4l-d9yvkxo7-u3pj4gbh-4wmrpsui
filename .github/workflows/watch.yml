@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write is needed to commit each task folder's response.json back to the repo
+  contents: write
   actions: write
 
 concurrency:
@@ -36,10 +37,13 @@ jobs:
       - name: Watch for new folders
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKENHARBOR_API_KEY: ${{ secrets.TOKENHARBOR_API_KEY }}
           WATCH_PATH: users
           POLL_INTERVAL: "30"
           RUN_DURATION: "4h"
           STATE_FILE: state.json
+          OPENCODE_BIN: tools/opencode/opencode
+          OPENCODE_MODEL: tokenharbor/deepseek-v4.1-flash:free
         run: python .github/workflows/watch_folders.py
 
       - name: Queue the next run
