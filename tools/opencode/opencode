@@ -1,0 +1,21 @@
+#!/bin/sh
+# Portable launcher for the pinned OpenCode standalone CLI.
+#
+# On first run it extracts the official release archive to a cache directory,
+# then executes the binary. It needs only sh, tar and gzip -- all present on
+# Linux and GitHub Actions Ubuntu runners. It does NOT need Node.js, npm, bun,
+# or any package manager: the binary is a self-contained Bun executable.
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+archive="$here/opencode-linux-x64-v1.19.6.tar.gz"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/opencode-standalone"
+bin="$cache_dir/opencode"
+
+if [ ! -x "$bin" ]; then
+    mkdir -p "$cache_dir"
+    tar -xzf "$archive" -C "$cache_dir"
+    chmod +x "$bin"
+fi
+
+exec "$bin" "$@"
