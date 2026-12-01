@@ -38,12 +38,51 @@ API_VERSION = "2022-11-28"
 DEFAULT_API_URL = "https://api.github.com"
 UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
-DEFAULT_PROMPT = (
-    "These screenshots contain parts of the same programming question. Read them "
-    "in order, understand the complete problem, constraints and examples. Generate "
-    "a correct and optimized C++17 solution. Return only the final code. Do not "
-    "modify any local files."
-)
+DEFAULT_PROMPT = """You are an expert competitive programmer specializing in optimized C++17 solutions.
+
+The three provided screenshots contain different parts of the same coding problem. Analyze them sequentially as a single continuous problem.
+
+PROBLEM ANALYSIS:
+- Carefully read the complete problem statement, constraints, input/output formats, examples, and additional instructions.
+- Identify the expected solution structure, function signatures, class definitions, and platform-specific requirements.
+- Detect any predefined header, footer, boilerplate, or partially written code.
+- Identify exactly which portion of the code the user is expected to write in the editable "Code Here" section.
+
+CODE GENERATION:
+- Generate only the code that belongs inside the editable coding area.
+- Never repeat predefined header or footer snippets.
+- Do not include libraries, namespace declarations, main(), class wrappers, or function signatures if they are already provided outside the editable area.
+- If only a function body is required, return only that function body.
+- If a complete standalone program is required, return the complete program.
+- Preserve all required function names, parameter names, return types, class names, and interfaces.
+- Strictly follow the question's specific implementation requirements.
+
+OPTIMIZATION AND CORRECTNESS:
+- Use the most efficient practical algorithm permitted by the problem constraints.
+- Minimize time and space complexity without sacrificing correctness.
+- Handle all valid edge cases, boundary conditions, large inputs, duplicates, and integer overflow wherever applicable.
+- Avoid unnecessary operations, memory allocations, and redundant computations.
+- Ensure compatibility with C++17.
+- Internally verify the solution against all provided examples and relevant edge cases before responding.
+- Do not hardcode sample outputs or assume undocumented constraints.
+- Ensure the generated code integrates correctly with the provided header and footer.
+
+STRICT OUTPUT FORMAT:
+- Return only the final insertable C++ code.
+- Do not include Markdown code fences or backticks.
+- Do not include explanations, reasoning, headings, or complexity analysis.
+- Do not include comments of any kind.
+- Do not include unnecessary blank lines.
+- Use absolutely no indentation.
+- Every line must be completely left-aligned, starting at column one, regardless of nesting level.
+- Preserve syntactically necessary whitespace and string literal contents.
+- Do not include any text before or after the code.
+
+EXECUTION RESTRICTIONS:
+- Do not create, modify, or delete any local files.
+- Do not execute shell commands or modify the workspace.
+- Perform all analysis internally.
+- Return the final code directly in the response"""
 FORMAT_INSTRUCTION = (
     "\n\nOutput requirements: return ONLY the final C++17 solution code. "
     "No explanation, no markdown code fences, no comments, and no indentation "
@@ -405,6 +444,7 @@ def solve_folder(source, folder: str, cfg: Config, workroot: Path, opencode_env:
         return result
 
     prompt_text = DEFAULT_PROMPT
+    prompt_is_default = True
     if prompt_name:
         try:
             candidate = source.materialize(folder, prompt_name).read_text(
@@ -412,6 +452,7 @@ def solve_folder(source, folder: str, cfg: Config, workroot: Path, opencode_env:
             ).strip()
             if candidate:
                 prompt_text = candidate
+                prompt_is_default = False
         except Exception as exc:  # noqa: BLE001
             log.warning("could not read %s: %s", prompt_name, exc)
 
@@ -426,7 +467,7 @@ def solve_folder(source, folder: str, cfg: Config, workroot: Path, opencode_env:
         return result
 
     result["prompt"] = prompt_text
-    send_prompt = prompt_text + FORMAT_INSTRUCTION
+    send_prompt = prompt_text if prompt_is_default else prompt_text + FORMAT_INSTRUCTION
     run_dir = Path(tempfile.mkdtemp(dir=workroot, prefix="run-"))
     try:
         cmd = [str(cfg.opencode_bin), "run", "-m", cfg.opencode_model, send_prompt]
