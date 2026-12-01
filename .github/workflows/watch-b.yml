@@ -1,4 +1,4 @@
-name: Watch users folder
+name: Watch users folder (B)
 
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ permissions:
   contents: write
   actions: write
 
+# Shared group: only one runner (A or B) runs at a time, so the handoff is
+# strictly sequential with no overlap.
 concurrency:
   group: watch-users
   cancel-in-progress: false
@@ -46,10 +48,11 @@ jobs:
           OPENCODE_MODEL: tokenharbor/deepseek-v4.1-flash:free
         run: python .github/workflows/watch_folders.py
 
-      - name: Queue the next run
+      # Ring: before ending, start the other runner.
+      - name: Hand off to runner A
         if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          WORKFLOW_FILE: watch.yml
+          WORKFLOW_FILE: watch-a.yml
           REF: ${{ github.ref_name }}
         run: gh workflow run "$WORKFLOW_FILE" --ref "$REF"

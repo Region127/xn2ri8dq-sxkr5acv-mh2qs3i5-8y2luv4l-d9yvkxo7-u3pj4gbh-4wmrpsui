@@ -118,27 +118,31 @@ Notes:
 - Committing `response.json` back to the repo needs `contents: write` (already
   set in the workflow).
 
-## Running continuously (chained runs)
+## Running continuously (A↔B ring)
 
-When a run finishes its 4 hours, the last step dispatches the workflow again, so
-the watch keeps going indefinitely.
+Two identical runners, `watch-a.yml` and `watch-b.yml`, form a ring. Each runs
+its 4 hours, then **before ending it starts the other one** and exits:
+
+```
+watch-a → watch-b → watch-a → watch-b → …
+```
 
 How it works:
-- The re-trigger uses `gh workflow run` (a `workflow_dispatch`), authorised by
-  the built-in `GITHUB_TOKEN` with `actions: write`. GitHub documents that
-  `workflow_dispatch` and `repository_dispatch` **always** create runs even when
-  triggered by `GITHUB_TOKEN`.
-- The next run is queued only if the watch step **succeeded**, so a broken
-  config stops the chain instead of looping on failures.
-- `concurrency: watch-users` with `cancel-in-progress: false` keeps runs from
-  overlapping.
-- State is carried between runs with `actions/cache` (key `watch-state-*`), so
-  **no commits and no artifacts** are needed. Without it, folders created in the
-  gap between two runs would be absorbed into the new baseline and missed.
+- Each runner's last step is `gh workflow run watch-<other>.yml`, authorised by
+  the built-in `GITHUB_TOKEN` with `actions: write`. GitHub always creates runs
+  for `workflow_dispatch`, even when triggered by `GITHUB_TOKEN`.
+- Both share `concurrency: watch-users` with `cancel-in-progress: false`, so only
+  one runs at a time — the handoff is strictly sequential with no overlap.
+- The handoff only fires if the watch step **succeeded**, so a broken config
+  stops the ring instead of looping on failures (change `if: success()` to
+  `if: always()` if you'd rather it keep going anyway).
+- State is carried between runs with `actions/cache` (key `watch-state-*`), so no
+  commits/artifacts are needed and folders created between runs aren't missed.
 
-To start it: trigger the workflow once (`gh workflow run watch.yml`, or the
-**Run workflow** button). Each run then queues the next. To stop it, cancel the
-running job and any queued one; the queue will drain.
+To start the ring: trigger `watch-a.yml` once (`gh workflow run watch-a.yml`, or
+the **Run workflow** button). It runs, starts `watch-b.yml`, which starts
+`watch-a.yml`, and so on. To stop it: cancel the running job and any queued one.
+`workflow_dispatch` only works once the files exist on the default branch.
 
 > [!IMPORTANT]
 > This is effectively a 24/7 daemon and burns roughly 720 runner-minutes per
