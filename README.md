@@ -1,28 +1,43 @@
 # Watch folders
 
-A small Python tool that watches a folder inside a GitHub repo — by default
-`users/` — and prints any **new subfolder** that appears while it runs.
+A Python tool that watches a folder inside a GitHub repo — by default `users/` —
+for **new subfolders**. Each new folder is a task: it contains screenshots and an
+optional `prompt.txt`. The watcher runs the pinned standalone OpenCode CLI over
+those images and writes the model's answer to `response.json` in the same folder
+(committed back to the repo).
 
 It is built to run for a bounded stretch (default: **4 hours**) inside a GitHub
-Actions job, but it runs anywhere Python does. State stays local; nothing is
-written back to a repo unless you choose to commit it later.
+Actions job, but it runs anywhere Python does.
 
 ## How it works
 
 1. On the first poll it records the folders already present as a **baseline**
-   (so it does not report existing folders as new).
-2. On every later poll it compares the current folders against what it has seen
-   and prints anything new:
+   (so existing folders are not treated as new).
+2. On every later poll it compares the current folders against what it has seen.
+   Each **new** folder is processed:
 
    ```
    2026-12-01T17:20:03 INFO    NEW FOLDER: users/alice
+   2026-12-01T17:20:04 INFO    running opencode for users/alice (3 image(s))
+   2026-12-01T17:20:12 INFO    saved users/alice/response.json
    ```
 
-3. New folders are also surfaced as an Actions notice and in the job summary.
+3. For each new folder it reads `prompt.txt` (falling back to a default C++
+   prompt), attaches every image, runs `opencode run "<prompt>" --file …`, and
+   writes the answer to `response.json` (committed back in API mode).
 4. When the configured duration ends, or it receives `SIGTERM`/`SIGINT`, it saves
    state and exits cleanly.
 
 State lives in `state.json` (which folders have been seen so far).
+
+## Task folder format
+
+```
+users/<task>/
+  1.png 2.jpg ...     # one or more screenshots (read in filename order)
+  prompt.txt          # optional message; if absent a default C++ prompt is used
+  response.json       # written by the watcher
+```
 
 ## Run it locally
 
@@ -68,6 +83,11 @@ Everything can be set with a CLI flag or an environment variable.
 | `--local-path` | `LOCAL_PATH` | — | watch a local dir instead of the API |
 | `--api-url` | `GITHUB_API_URL` | `https://api.github.com` | API base (GitHub Enterprise) |
 | `--heartbeat-every` | `HEARTBEAT_EVERY` | `10` | log a heartbeat every N polls |
+| `--opencode-bin` | `OPENCODE_BIN` | `tools/opencode/opencode` | OpenCode launcher/binary |
+| `--model` | `OPENCODE_MODEL` | `tokenharbor/deepseek-v4.1-flash:free` | provider/model to use |
+| `--opencode-base-url` | `OPENCODE_BASE_URL` | `https://tokenharbor.ai/v1` | provider API base URL |
+| `--opencode-timeout` | `OPENCODE_TIMEOUT` | `600` | per-folder solve timeout (seconds) |
+| `--solve` / `--no-solve` | — | auto | force enable/disable running OpenCode |
 | `--once` | — | off | single check then exit |
 | `--log-level` | `LOG_LEVEL` | `INFO` | log verbosity |
 
@@ -82,8 +102,11 @@ currently disabled.
 Notes:
 - Actions jobs are killed at **6 hours**; `timeout-minutes: 250` leaves headroom
   for the 4-hour watch plus setup.
-- `GITHUB_REPOSITORY` and `secrets.GITHUB_TOKEN` are provided automatically, so
-  no extra secrets are needed for the same-repo case.
+- `GITHUB_REPOSITORY` is provided automatically.
+- Solving needs the **`TOKENHARBOR_API_KEY`** repository secret (the API key for
+  the pinned OpenCode provider); it is injected at runtime and never committed.
+- Committing `response.json` back to the repo needs `contents: write` (already
+  set in the workflow).
 
 ## Running continuously (chained runs)
 
