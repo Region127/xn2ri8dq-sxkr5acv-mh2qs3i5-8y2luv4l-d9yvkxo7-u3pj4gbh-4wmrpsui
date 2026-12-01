@@ -1,0 +1,43 @@
+name: OpenCode
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opencode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Key-free provider config. The API key is injected from the repository
+      # secret at runtime via {env:TOKENHARBOR_API_KEY}; it is never committed.
+      - name: Write OpenCode config
+        run: |
+          cat > opencode.json <<'JSON'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "model": "tokenharbor/deepseek-v4.1-flash:free",
+            "provider": {
+              "tokenharbor": {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": "TokenHarbor",
+                "options": {
+                  "baseURL": "https://tokenharbor.ai/v1",
+                  "apiKey": "{env:TOKENHARBOR_API_KEY}"
+                },
+                "models": {
+                  "deepseek-v4.1-flash:free": { "name": "DeepSeek V4.1 Flash (free)" }
+                }
+              }
+            }
+          }
+          JSON
+
+      - name: Run OpenCode
+        env:
+          TOKENHARBOR_API_KEY: ${{ secrets.TOKENHARBOR_API_KEY }}
+        run: ./tools/opencode/opencode run -m tokenharbor/deepseek-v4.1-flash:free "Reply with exactly the word: PONG"
