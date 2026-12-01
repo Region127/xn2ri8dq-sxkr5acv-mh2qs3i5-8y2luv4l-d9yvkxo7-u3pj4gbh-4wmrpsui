@@ -40,7 +40,7 @@ UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
 DEFAULT_PROMPT = """You are an expert competitive programmer specializing in optimized C++17 solutions.
 
-The three provided screenshots contain different parts of the same coding problem. Analyze them sequentially as a single continuous problem.
+The provided screenshots contain different parts of the same coding problem, but they may be supplied in arbitrary, non-sequential order. Do not assume the file names or attachment order reflect the real sequence. Reconstruct the correct logical order by reading the content of each screenshot first, then analyze them sequentially as a single continuous problem.
 
 PROBLEM ANALYSIS:
 - Carefully read the complete problem statement, constraints, input/output formats, examples, and additional instructions.
