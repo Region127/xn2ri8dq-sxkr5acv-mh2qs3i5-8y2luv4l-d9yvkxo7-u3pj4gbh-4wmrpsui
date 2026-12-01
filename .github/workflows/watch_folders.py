@@ -44,6 +44,12 @@ DEFAULT_PROMPT = (
     "a correct and optimized C++17 solution. Return only the final code. Do not "
     "modify any local files."
 )
+FORMAT_INSTRUCTION = (
+    "\n\nOutput requirements: return ONLY the final C++17 solution code. "
+    "No explanation, no markdown code fences, no comments, and no indentation "
+    "(every line must be flush-left with no leading spaces). "
+    "Provide the most optimized solution possible."
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -66,6 +72,21 @@ def utcnow() -> str:
 
 def strip_ansi(text: str) -> str:
     return re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text)
+
+
+def clean_solution(text: str) -> str:
+    """Reduce model output to bare code: no fences, comments, indentation or blanks."""
+    t = strip_ansi(text).strip()
+    # If wrapped in a markdown code fence, keep only the fenced block.
+    fence = re.search(r"```[a-zA-Z0-9_+.\-]*\n?(.*?)```", t, re.S)
+    if fence:
+        t = fence.group(1)
+    # Remove block and line comments.
+    t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+    t = re.sub(r"//[^\n]*", "", t)
+    # Drop indentation and blank lines.
+    lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+    return "\n".join(lines)
 
 
 @dataclass
@@ -405,9 +426,10 @@ def solve_folder(source, folder: str, cfg: Config, workroot: Path, opencode_env:
         return result
 
     result["prompt"] = prompt_text
+    send_prompt = prompt_text + FORMAT_INSTRUCTION
     run_dir = Path(tempfile.mkdtemp(dir=workroot, prefix="run-"))
     try:
-        cmd = [str(cfg.opencode_bin), "run", "-m", cfg.opencode_model, prompt_text]
+        cmd = [str(cfg.opencode_bin), "run", "-m", cfg.opencode_model, send_prompt]
         for path in image_paths:
             cmd += ["--file", str(path)]
         log.info("running opencode for %s (%d image(s))", label, len(image_paths))
@@ -420,7 +442,7 @@ def solve_folder(source, folder: str, cfg: Config, workroot: Path, opencode_env:
                 text=True,
                 timeout=cfg.opencode_timeout,
             )
-            result["response"] = proc.stdout.strip()
+            result["response"] = clean_solution(proc.stdout)
             result["exit_code"] = proc.returncode
             if proc.returncode != 0:
                 stderr = strip_ansi(proc.stderr or "").strip()
@@ -471,10 +493,13 @@ def process_new_folders(source, new: list[str], cfg: Config, state: State,
                       "error": f"{type(exc).__name__}: {exc}"}
 
         if cfg.solve:
-            payload = json.dumps(result, indent=2, ensure_ascii=False).encode("utf-8")
+            solution = (result.get("response") or "").strip()
+            if not solution:
+                solution = (result.get("error") or "No solution produced.").strip()
+            payload = (solution + "\n").encode("utf-8")
             try:
                 location = source.save(name, "response.json", payload,
-                                       f"Add response.json for {name}")
+                                       f"Add solution for {name}")
                 log.info("saved %s", location)
                 announce("Solved", f"{message} -> response.json")
             except Exception as exc:  # noqa: BLE001

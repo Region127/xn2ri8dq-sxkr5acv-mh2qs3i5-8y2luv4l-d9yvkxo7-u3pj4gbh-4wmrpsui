@@ -24,7 +24,9 @@ Actions job, but it runs anywhere Python does.
 
 3. For each new folder it reads `prompt.txt` (falling back to a default C++
    prompt), attaches every image, runs `opencode run "<prompt>" --file …`, and
-   writes the answer to `response.json` (committed back in API mode).
+   writes the answer to `response.json` (committed back in API mode). The prompt
+   asks for only the final optimized C++17 solution, and the output is cleaned to
+   bare code — **no indentation, no comments, no explanation**.
 4. When the configured duration ends, or it receives `SIGTERM`/`SIGINT`, it saves
    state and exits cleanly.
 
@@ -36,7 +38,7 @@ State lives in `state.json` (which folders have been seen so far).
 users/<task>/
   1.png 2.jpg ...     # one or more screenshots (read in filename order)
   prompt.txt          # optional message; if absent a default C++ prompt is used
-  response.json       # written by the watcher
+  response.json       # solution code only (flush-left, no comments)
 ```
 
 ## Run it locally
