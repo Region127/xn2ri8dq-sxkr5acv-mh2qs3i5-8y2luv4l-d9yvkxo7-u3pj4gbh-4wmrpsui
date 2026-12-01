@@ -22,12 +22,20 @@ Actions job, but it runs anywhere Python does.
    2026-12-01T17:20:12 INFO    saved users/alice/response.json
    ```
 
-3. For each new folder it reads `prompt.txt` (falling back to a default C++
-   prompt), attaches every image, runs `opencode run "<prompt>" --file …`, and
-   writes the answer to `response.json` (committed back in API mode). The prompt
-   asks for only the final optimized C++17 solution, and the output is cleaned to
-   bare code — **no indentation, no comments, no explanation**.
-4. When the configured duration ends, or it receives `SIGTERM`/`SIGINT`, it saves
+3. A folder is only solved once it is **complete**: `n.txt` (a single number, the
+   expected screenshot count) must be present and the number of images must match
+   it. Until then the folder is left pending and re-checked on every poll:
+
+   ```
+   ... INFO    PENDING users/alice: waiting for screenshots 2/3
+   ```
+
+4. When complete it attaches every screenshot, runs
+   `opencode run "<default prompt>" --file …`, and writes the answer to
+   `response.json` (committed back in API mode). The default prompt asks for only
+   the final optimized C++17 solution, and the output is cleaned to bare code —
+   **no indentation, no comments, no explanation**.
+5. When the configured duration ends, or it receives `SIGTERM`/`SIGINT`, it saves
    state and exits cleanly.
 
 State lives in `state.json` (which folders have been seen so far).
@@ -36,8 +44,8 @@ State lives in `state.json` (which folders have been seen so far).
 
 ```
 users/<task>/
-  1.png 2.jpg ...     # one or more screenshots (read in filename order)
-  prompt.txt          # optional message; if absent a default C++ prompt is used
+  n.txt               # required: total number of screenshots that will arrive
+  1.png 2.jpg ...     # that many screenshots (any names/order; order inferred)
   response.json       # solution code only (flush-left, no comments)
 ```
 

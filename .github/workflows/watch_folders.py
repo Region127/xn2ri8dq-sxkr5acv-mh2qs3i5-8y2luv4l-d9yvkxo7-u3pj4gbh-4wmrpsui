@@ -2,10 +2,11 @@
 """Watch a folder in a GitHub repo for new subfolders and solve them.
 
 Polls the GitHub API for ``WATCH_PATH`` (default: ``users``). When a new
-subfolder appears it is treated as a task folder containing screenshots and an
-optional ``prompt.txt``. The watcher runs the pinned OpenCode CLI against those
-images and writes the model's answer to ``response.json`` in the same folder
-(committed back to the repo in API mode).
+subfolder appears it is treated as a task folder containing an ``n.txt`` (a
+single number = how many screenshots will be uploaded) plus the screenshots
+themselves. The folder is only solved once the number of images matches
+``n.txt``; then the pinned OpenCode CLI runs over the images and the answer is
+written to ``response.json`` in the same folder (committed back in API mode).
 
 Designed for a bounded run (default 4h) inside a GitHub Actions job, but works
 locally too via ``--local-path`` for testing without a token.
@@ -38,6 +39,7 @@ API_VERSION = "2022-11-28"
 DEFAULT_API_URL = "https://api.github.com"
 UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
+N_FILE = "n.txt"
 DEFAULT_PROMPT = """You are an expert competitive programmer specializing in optimized C++17 solutions.
 
 The provided screenshots contain different parts of the same coding problem, but they may be supplied in arbitrary, non-sequential order. Do not assume the file names or attachment order reflect the real sequence. Reconstruct the correct logical order by reading the content of each screenshot first, then analyze them sequentially as a single continuous problem.
@@ -518,22 +520,64 @@ def detect_new(client, cfg: Config, state: State) -> list[str] | None:
     return sorted(current - state.seen)
 
 
+def folder_status(source, folder: str) -> dict:
+    """Check whether a task folder is complete.
+
+    A folder is ready only when ``n.txt`` exists, contains a positive integer N,
+    and at least N image files are present. Returns a dict with a ``ready`` flag,
+    a human-readable ``reason``, the parsed ``expected`` count and the images.
+    """
+    files = source.list_files(folder)
+    images = sorted(f for f in files if Path(f).suffix.lower() in IMAGE_EXTS)
+    if N_FILE not in files:
+        return {"ready": False, "reason": "waiting for n.txt", "expected": None, "images": images}
+    try:
+        raw = source.materialize(folder, N_FILE).read_text(encoding="utf-8").strip()
+        expected = int(raw)
+    except (ValueError, OSError) as exc:
+        return {"ready": False, "reason": f"invalid n.txt ({exc})", "expected": None, "images": images}
+    if expected <= 0:
+        return {"ready": False, "reason": f"n.txt is {expected}", "expected": expected, "images": images}
+    if len(images) < expected:
+        return {
+            "ready": False,
+            "reason": f"waiting for screenshots {len(images)}/{expected}",
+            "expected": expected,
+            "images": images,
+        }
+    return {
+        "ready": True,
+        "reason": f"{len(images)}/{expected} screenshots",
+        "expected": expected,
+        "images": images,
+    }
+
+
 def process_new_folders(source, new: list[str], cfg: Config, state: State,
                         workroot: Path, opencode_env: dict | None) -> None:
     for name in new:
         message = f"{cfg.watch_path}/{name}"
-        log.info("NEW FOLDER: %s", message)
-        announce("New folder", message)
 
-        result: dict
-        try:
-            result = solve_folder(source, name, cfg, workroot, opencode_env)
-        except Exception as exc:  # noqa: BLE001
-            log.exception("error while solving %s", message)
-            result = {"folder": message, "solved_at": utcnow(),
-                      "error": f"{type(exc).__name__}: {exc}"}
-
+        # Gate on n.txt so we only solve once every screenshot has arrived.
         if cfg.solve:
+            status = folder_status(source, name)
+            if not status["ready"]:
+                log.info("PENDING %s: %s", message, status["reason"])
+                continue  # not marked seen -> re-checked on the next poll
+            log.info("NEW FOLDER: %s (%s)", message, status["reason"])
+            announce("New folder", message)
+        else:
+            log.info("NEW FOLDER: %s", message)
+            announce("New folder", message)
+
+        result: dict = {}
+        if cfg.solve:
+            try:
+                result = solve_folder(source, name, cfg, workroot, opencode_env)
+            except Exception as exc:  # noqa: BLE001
+                log.exception("error while solving %s", message)
+                result = {"error": f"{type(exc).__name__}: {exc}"}
+
             solution = (result.get("response") or "").strip()
             if not solution:
                 solution = (result.get("error") or "No solution produced.").strip()
