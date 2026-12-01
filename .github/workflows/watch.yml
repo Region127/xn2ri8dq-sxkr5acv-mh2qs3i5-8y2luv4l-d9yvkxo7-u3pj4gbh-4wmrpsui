@@ -1,0 +1,51 @@
+name: Watch users folder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: watch-users
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 250
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore watch state
+        uses: actions/cache@v4
+        with:
+          path: state.json
+          key: watch-state-${{ github.run_id }}
+          restore-keys: |
+            watch-state-
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Watch for new folders
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCH_PATH: users
+          POLL_INTERVAL: "30"
+          RUN_DURATION: "4h"
+          STATE_FILE: state.json
+        run: python .github/workflows/watch_folders.py
+
+      - name: Queue the next run
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_FILE: watch.yml
+          REF: ${{ github.ref_name }}
+        run: gh workflow run "$WORKFLOW_FILE" --ref "$REF"
