@@ -40,4 +40,5 @@ jobs:
       - name: Run OpenCode
         env:
           TOKENHARBOR_API_KEY: ${{ secrets.TOKENHARBOR_API_KEY }}
-        run: ./tools/opencode/opencode run -m tokenharbor/deepseek-v4.1-flash:free "Reply with exactly the word: PONG"
+        run: |
+          ./tools/opencode/opencode run -m tokenharbor/deepseek-v4.1-flash:free "Reply with exactly the word: PONG"
