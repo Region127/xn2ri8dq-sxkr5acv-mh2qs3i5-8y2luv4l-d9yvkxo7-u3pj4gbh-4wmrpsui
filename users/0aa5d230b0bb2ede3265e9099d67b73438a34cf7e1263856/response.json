@@ -1,0 +1,7 @@
+for(size_t i=0;i<size;++i){
+if(testDriveSlots[i].date==preferredDate&&testDriveSlots[i].isAvailable){
+testDriveSlots[i].isAvailable=false;
+return true;
+}
+}
+return false;
