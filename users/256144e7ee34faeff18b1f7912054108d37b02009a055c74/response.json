@@ -1,0 +1,37 @@
+void insertAtEnd(Node*& head, Node*& tail, int data) {
+Node* newNode = new Node;
+newNode->data = data;
+newNode->next = nullptr;
+newNode->prev = tail;
+if (tail == nullptr) {
+head = newNode;
+tail = newNode;
+} else {
+tail->next = newNode;
+tail = newNode;
+}
+}
+void display(Node* head) {
+while (head != nullptr) {
+cout << head->data;
+if (head->next != nullptr) {
+cout << " ";
+}
+head = head->next;
+}
+cout << endl;
+}
+Node* reverseList(Node* head) {
+Node* temp = nullptr;
+Node* current = head;
+while (current != nullptr) {
+temp = current->prev;
+current->prev = current->next;
+current->next = temp;
+current = current->prev;
+}
+if (temp != nullptr) {
+head = temp->prev;
+}
+return head;
+}
