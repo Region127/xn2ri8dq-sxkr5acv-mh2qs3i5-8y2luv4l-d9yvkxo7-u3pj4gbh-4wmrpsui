@@ -1,0 +1,11 @@
+void add(int x, int y, int z) {
+cout << x << endl;
+cout << x + y << endl;
+cout << x + y + z << endl;
+}
+void add(double x, double y, double z) {
+cout << fixed << setprecision(1);
+cout << x << endl;
+cout << x + y << endl;
+cout << x + y + z << endl;
+}
