@@ -1,0 +1,30 @@
+#include <bits/stdc++.h>
+using namespace std;
+int main(){
+int n;
+cin>>n;
+vector<int> a(n);
+for(int i=0;i<n;i++){
+cin>>a[i];
+}
+int pos,val;
+cin>>pos>>val;
+cout<<"Original array: ";
+for(int i=0;i<n;i++){
+if(i) cout<<" ";
+cout<<a[i];
+}
+cout<<endl;
+if(pos<1||pos>n+1){
+cout<<"Invalid position!"<<endl;
+return 0;
+}
+a.insert(a.begin()+pos-1,val);
+cout<<"Updated array: ";
+for(int i=0;i<(int)a.size();i++){
+if(i) cout<<" ";
+cout<<a[i];
+}
+cout<<endl;
+return 0;
+}
