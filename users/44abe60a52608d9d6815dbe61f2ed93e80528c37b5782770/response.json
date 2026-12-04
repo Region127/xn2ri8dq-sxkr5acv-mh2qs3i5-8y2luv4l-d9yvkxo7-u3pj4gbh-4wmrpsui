@@ -1,0 +1,7 @@
+void add(int x, int y, int z) {
+cout << x << "\n" << x + y << "\n" << x + y + z << "\n";
+}
+void add(double x, double y, double z) {
+cout << fixed << setprecision(1);
+cout << x << "\n" << x + y << "\n" << x + y + z << "\n";
+}
