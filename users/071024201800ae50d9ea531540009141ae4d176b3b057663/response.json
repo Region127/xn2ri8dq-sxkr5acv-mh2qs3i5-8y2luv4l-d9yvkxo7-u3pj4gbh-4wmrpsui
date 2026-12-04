@@ -1,0 +1,6 @@
+double calculateSpeed(double distance, double time) {
+return distance / time;
+}
+double calculateSpeed(double distance, double time, double acceleration) {
+return distance / time + acceleration * time;
+}
