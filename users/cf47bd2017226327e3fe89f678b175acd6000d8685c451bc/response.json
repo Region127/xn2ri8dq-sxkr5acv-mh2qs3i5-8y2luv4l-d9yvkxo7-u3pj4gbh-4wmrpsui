@@ -1,0 +1,56 @@
+void insertAtEnd(int data){
+struct node* newnode = new node;
+newnode->info = data;
+newnode->next = NULL;
+newnode->prev = NULL;
+if(start == NULL){
+start = newnode;
+return;
+}
+struct node* temp = start;
+while(temp->next != NULL){
+temp = temp->next;
+}
+temp->next = newnode;
+newnode->prev = temp;
+}
+void insertAtPosition(int data, int position){
+struct node* newnode = new node;
+newnode->info = data;
+newnode->next = NULL;
+newnode->prev = NULL;
+if(position == 1){
+newnode->next = start;
+if(start != NULL){
+start->prev = newnode;
+}
+start = newnode;
+return;
+}
+struct node* temp = start;
+for(int i = 1; i < position - 1 && temp != NULL; i++){
+temp = temp->next;
+}
+if(temp == NULL){
+return;
+}
+newnode->next = temp->next;
+newnode->prev = temp;
+if(temp->next != NULL){
+temp->next->prev = newnode;
+}
+temp->next = newnode;
+}
+void traverse(){
+struct node* temp = start;
+bool first = true;
+while(temp != NULL){
+if(!first){
+cout << " ";
+}
+cout << temp->info;
+first = false;
+temp = temp->next;
+}
+cout << endl;
+}
