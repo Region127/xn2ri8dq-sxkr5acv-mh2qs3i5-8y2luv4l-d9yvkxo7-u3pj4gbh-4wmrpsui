@@ -1,0 +1,29 @@
+void dijkstra(int graph[MAX_ROUTERS][MAX_ROUTERS], int source, int numRouters) {
+int dist[MAX_ROUTERS];
+bool visited[MAX_ROUTERS];
+for (int i = 0; i < numRouters; i++) {
+dist[i] = INT_MAX;
+visited[i] = false;
+}
+dist[source] = 0;
+for (int count = 0; count < numRouters; count++) {
+int u = -1;
+int minDist = INT_MAX;
+for (int i = 0; i < numRouters; i++) {
+if (!visited[i] && dist[i] < minDist) {
+minDist = dist[i];
+u = i;
+}
+}
+if (u == -1) break;
+visited[u] = true;
+for (int v = 0; v < numRouters; v++) {
+if (!visited[v] && graph[u][v] != 0 && dist[u] != INT_MAX && dist[u] + graph[u][v] < dist[v]) {
+dist[v] = dist[u] + graph[u][v];
+}
+}
+}
+for (int i = 0; i < numRouters; i++) {
+std::cout << i << " " << dist[i] << "\n";
+}
+}
