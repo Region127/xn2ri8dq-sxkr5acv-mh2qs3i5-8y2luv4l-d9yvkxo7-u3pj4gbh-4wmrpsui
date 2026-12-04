@@ -1,0 +1,31 @@
+struct link* create_header_list(int data) {
+struct link* node;
+struct link* temp;
+if (start == NULL) {
+start = (struct link*)malloc(sizeof(struct link));
+start->info = 0;
+start->next = NULL;
+}
+node = (struct link*)malloc(sizeof(struct link));
+node->info = data;
+node->next = NULL;
+temp = start;
+while (temp->next != NULL) {
+temp = temp->next;
+}
+temp->next = node;
+return start;
+}
+int display() {
+int count = 0;
+struct link* temp;
+if (start == NULL) {
+return 0;
+}
+temp = start->next;
+while (temp != NULL) {
+count++;
+temp = temp->next;
+}
+return count;
+}
