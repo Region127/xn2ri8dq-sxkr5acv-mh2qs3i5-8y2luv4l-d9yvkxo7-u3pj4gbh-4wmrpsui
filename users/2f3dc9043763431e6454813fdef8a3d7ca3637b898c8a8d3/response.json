@@ -1,0 +1,10 @@
+template<typename T>
+class Stack{
+T arr[1000];
+int top;
+public:
+Stack(){top=0;}
+void push(T x){arr[top++]=x;}
+void pop(){if(top>0){top--;cout<<"Popped: "<<arr[top]<<endl;}}
+void display(){cout<<"Stack:";for(int i=0;i<top;i++){cout<<" "<<arr[i];}cout<<endl;}
+};
