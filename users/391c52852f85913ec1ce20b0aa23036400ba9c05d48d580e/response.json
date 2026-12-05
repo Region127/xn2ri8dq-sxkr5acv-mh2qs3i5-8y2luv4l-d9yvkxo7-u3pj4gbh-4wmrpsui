@@ -1,0 +1,26 @@
+#include <iostream>
+#include <iomanip>
+#include <string>
+using namespace std;
+struct Employee {
+int id;
+string name;
+string dob;
+string doj;
+double salary;
+};
+int main() {
+Employee e;
+cin >> e.id;
+cin.ignore();
+getline(cin, e.name);
+getline(cin, e.dob);
+getline(cin, e.doj);
+cin >> e.salary;
+cout << "ID : " << e.id << endl;
+cout << "Name : " << e.name << endl;
+cout << "DOB : " << e.dob << endl;
+cout << "DOJ : " << e.doj << endl;
+cout << "Salary : " << fixed << setprecision(1) << e.salary << endl;
+return 0;
+}
