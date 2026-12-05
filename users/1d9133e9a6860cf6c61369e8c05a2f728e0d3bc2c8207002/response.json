@@ -1,0 +1,11 @@
+int n=adj.size();
+vector<int> res;
+vector<bool> vis(n,false);
+auto go=[&](auto&& self,int u)->void{
+if(vis[u])return;
+vis[u]=true;
+res.push_back(u);
+for(int v:adj[u])self(self,v);
+};
+go(go,0);
+return res;
